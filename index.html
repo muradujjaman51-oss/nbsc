@@ -1,0 +1,803 @@
+
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>উত্তর বাখরিয়া স্পোর্টিং ক্লাব | সোনাগাজী-ফেনী</title>
+    
+    <!-- PWA Meta Tags for Mobile Installability -->
+    <meta name="theme-color" content="#065f46">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="NBSC">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Hind Siliguri & Noto Sans Bengali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Hind Siliguri"', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            850: '#064e3b',
+                            950: '#022c22',
+                        },
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 28s linear infinite;
+        }
+        .ticker-wrap:hover .animate-marquee {
+            animation-play-state: paused;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #059669;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-100">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">নিশ্চিত করুন</h3>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6">আপনি কি এই কাজটি করতে চান?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium hover:bg-slate-200 transition">বাতিল</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 transition">হ্যাঁ, করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Screen Lightbox Modal for Memory Album -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[120] hidden flex-col items-center justify-center p-4">
+        <button onclick="app.closeLightbox()" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white transition" aria-label="বন্ধ করুন">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <button onclick="app.prevLightbox()" class="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-emerald-600 text-white transition" aria-label="আগের ছবি">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <button onclick="app.nextLightbox()" class="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-emerald-600 text-white transition" aria-label="পরের ছবি">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+        <div class="max-w-4xl w-full flex flex-col items-center">
+            <img id="lightbox-img" src="" class="max-h-[70vh] w-auto rounded-xl shadow-2xl object-contain border border-white/10" alt="Memory Photo">
+            <div class="mt-4 text-center text-white max-w-2xl">
+                <h3 id="lightbox-title" class="text-lg md:text-xl font-bold"></h3>
+                <p id="lightbox-meta" class="text-xs md:text-sm text-emerald-300 mt-1"></p>
+                <div class="flex items-center justify-center gap-3 mt-4">
+                    <a id="lightbox-download" href="#" download="nbsc-memory.jpg" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">
+                        <i data-lucide="download" class="w-4 h-4"></i> ডাউনলোড
+                    </a>
+                    <button id="lightbox-delete-btn" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> মুছে ফেলুন
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header & Branding -->
+    <header class="bg-gradient-to-r from-navy-900 via-emerald-900 to-emerald-800 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 md:py-4 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 md:gap-4 cursor-pointer" onclick="app.navigate('home')">
+                <div id="header-logo-container" class="w-14 h-14 md:w-16 md:h-16 bg-white rounded-full p-1 shadow-md flex-shrink-0 flex items-center justify-center border-2 border-amber-400 overflow-hidden"></div>
+                <div class="text-center md:text-left">
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white leading-tight">উত্তর বাখরিয়া স্পোর্টিং ক্লাব</h1>
+                    <p class="text-xs sm:text-sm text-emerald-100 flex items-center justify-center md:justify-start gap-1 mt-0.5">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400"></i>
+                        উত্তর বাখরিয়া, ৬নং চরচান্দিয়া, ১নং ওয়ার্ড, সোনাগাজী-ফেনী
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div id="header-auth-area" class="flex items-center gap-2"></div>
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-emerald-700/60 hover:bg-emerald-700 text-white transition" aria-label="মেনু">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <nav class="bg-navy-900/90 border-t border-emerald-700/50">
+            <div class="max-w-7xl mx-auto px-4">
+                <ul id="main-nav-list" class="hidden md:flex flex-wrap items-center gap-1 py-2 text-sm font-medium"></ul>
+                <ul id="mobile-nav-list" class="hidden flex-col gap-1 py-3 text-sm font-medium md:hidden border-t border-slate-700"></ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- News Box / Ticker Bar -->
+    <div class="bg-amber-50 border-b border-amber-200 text-navy-900 py-2 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 flex items-center gap-3">
+            <span class="bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-md flex-shrink-0 flex items-center gap-1 shadow-sm">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5"></i> নিউজ বক্স
+            </span>
+            <div class="ticker-wrap flex-1 overflow-hidden">
+                <div id="news-ticker-content" class="animate-marquee text-sm font-medium text-slate-800">
+                    উত্তর বাখরিয়া স্পোর্টিং ক্লাবের ওয়েবসাইটে আপনাকে স্বাগতম!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main id="app-content" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+        <div class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-10 w-10 border-4 border-emerald-600 border-t-transparent"></div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-navy-900 text-slate-300 mt-12 border-t-4 border-emerald-600">
+        <div class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div id="footer-logo-container" class="w-10 h-10 bg-white rounded-full p-0.5 flex-shrink-0 flex items-center justify-center border border-amber-400 overflow-hidden"></div>
+                    <h3 class="text-lg font-bold text-white">উত্তর বাখরিয়া স্পোর্টিং ক্লাব</h3>
+                </div>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    উত্তর বাখরিয়া, ৬নং চরচান্দিয়া, ১নং ওয়ার্ড, সোনাগাজী-ফেনী।<br>
+                    ক্রীড়া, সমাজসেবা ও যুব উন্নয়নে অঙ্গীকারবদ্ধ।
+                </p>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-emerald-400 uppercase tracking-wider mb-3">গুরুত্বপূর্ণ লিংক</h4>
+                <ul class="space-y-1.5 text-sm">
+                    <li><button onclick="app.navigate('committee')" class="hover:text-white transition">কমিটি তালিকা</button></li>
+                    <li><button onclick="app.navigate('members')" class="hover:text-white transition">সাধারণ সদস্য তালিকা</button></li>
+                    <li><button onclick="app.navigate('chanda')" class="hover:text-white transition">মাসিক চাঁদা হিসাব</button></li>
+                    <li><button onclick="app.navigate('album')" class="hover:text-white transition">স্মৃতি এলবাম (৫ জিবি)</button></li>
+                    <li><button onclick="app.navigate('finance')" class="hover:text-white transition">আয়-ব্যয় হিসাব</button></li>
+                    <li><button onclick="app.navigate('register')" class="hover:text-white transition">নতুন সদস্য রেজিস্ট্রেশন</button></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-emerald-400 uppercase tracking-wider mb-3">যোগাযোগ ও মোবাইল অ্যাপ</h4>
+                <p class="text-sm text-slate-400 mb-3">এই ওয়েবসাইটটি মোবাইল ফ্রেন্ডলি এবং যেকোনো ব্রাউজারের "Add to Home Screen" অপশন দিয়ে অ্যাপ হিসেবে ইনস্টল করা যাবে।</p>
+                <div class="inline-flex items-center gap-2 text-xs bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 text-emerald-300">
+                    <i data-lucide="globe" class="w-4 h-4"></i> ssup.nbsc.feni
+                </div>
+            </div>
+        </div>
+        <div class="bg-slate-950 py-3 text-center text-xs text-slate-500">
+            © <span id="footer-year"></span> উত্তর বাখরিয়া স্পোর্টিং ক্লাব। সর্বস্বত্ব সংরক্ষিত।
+        </div>
+    </footer>
+
+    <!-- Application Logic & Persistent Storage -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'nbsc_club_data_v2';
+        const SESSION_KEY = 'nbsc_user_session_v2';
+
+        const DEFAULT_LOGO_SVG = `
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+                <defs>
+                    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#059669;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#0f172a;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <path d="M50 5 L88 20 L82 65 Q50 95 50 95 Q50 95 18 65 L12 20 Z" fill="url(#shieldGrad)" stroke="#fbbf24" stroke-width="4"/>
+                <circle cx="50" cy="46" r="17" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                <polygon points="50,35 58,41 55,51 45,51 42,41" fill="#0f172a"/>
+                <line x1="50" y1="35" x2="50" y2="29" stroke="#0f172a" stroke-width="2"/>
+                <line x1="58" y1="41" x2="65" y2="39" stroke="#0f172a" stroke-width="2"/>
+                <line x1="55" y1="51" x2="60" y2="59" stroke="#0f172a" stroke-width="2"/>
+                <line x1="45" y1="51" x2="40" y2="59" stroke="#0f172a" stroke-width="2"/>
+                <line x1="42" y1="41" x2="35" y2="39" stroke="#0f172a" stroke-width="2"/>
+                <text x="50" y="79" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="bold" font-family="sans-serif">NBSC</text>
+            </svg>
+        `;
+
+        const BENGALI_MONTHS = [
+            { num: '01', name: 'জানুয়ারি' },
+            { num: '02', name: 'ফেব্রুয়ারি' },
+            { num: '03', name: 'মার্চ' },
+            { num: '04', name: 'এপ্রিল' },
+            { num: '05', name: 'মে' },
+            { num: '06', name: 'জুন' },
+            { num: '07', name: 'জুলাই' },
+            { num: '08', name: 'আগস্ট' },
+            { num: '09', name: 'সেপ্টেম্বর' },
+            { num: '10', name: 'অক্টোবর' },
+            { num: '11', name: 'নভেম্বর' },
+            { num: '12', name: 'ডিসেম্বর' }
+        ];
+
+        const DEFAULT_DATA = {
+            logoUrl: '',
+            menus: [
+                { id: 'home', label: 'হোম', view: 'home', isCore: true },
+                { id: 'committee', label: 'কমিটি', view: 'committee', isCore: true },
+                { id: 'members', label: 'সদস্য তালিকা', view: 'members', isCore: true },
+                { id: 'chanda', label: 'মাসিক চাঁদা', view: 'chanda', isCore: true },
+                { id: 'album', label: 'স্মৃতি এলবাম', view: 'album', isCore: true },
+                { id: 'finance', label: 'আয়-ব্যয় হিসাব', view: 'finance', isCore: true },
+                { id: 'register', label: 'সদস্য রেজিস্ট্রেশন', view: 'register', isCore: true }
+            ],
+            chanda: [
+                { id: 'ch1', memberId: 'NBSC-1001', memberName: 'মোঃ রাকিব হোসেন', month: '12', year: '2026', amount: 500, status: 'paid', date: '2026-12-05' },
+                { id: 'ch2', memberId: 'NBSC-1002', memberName: 'মোঃ তানভীর আহমেদ', month: '12', year: '2026', amount: 500, status: 'paid', date: '2026-12-08' },
+                { id: 'ch3', memberId: 'NBSC-1001', memberName: 'মোঃ রাকিব হোসেন', month: '11', year: '2026', amount: 500, status: 'paid', date: '2026-11-06' },
+                { id: 'ch4', memberId: 'NBSC-1002', memberName: 'মোঃ তানভীর আহমেদ', month: '11', year: '2026', amount: 500, status: 'due', date: '' },
+                { id: 'ch5', memberId: 'NBSC-1001', memberName: 'মোঃ রাকিব হোসেন', month: '10', year: '2026', amount: 500, status: 'paid', date: '2026-10-04' },
+                { id: 'ch6', memberId: 'NBSC-1002', memberName: 'মোঃ তানভীর আহমেদ', month: '10', year: '2026', amount: 500, status: 'paid', date: '2026-10-09' },
+                { id: 'ch7', memberId: 'NBSC-1001', memberName: 'মোঃ রাকিব হোসেন', month: '12', year: '2025', amount: 500, status: 'paid', date: '2025-12-07' },
+                { id: 'ch8', memberId: 'NBSC-1002', memberName: 'মোঃ তানভীর আহমেদ', month: '12', year: '2025', amount: 500, status: 'paid', date: '2025-12-10' }
+            ],
+            album: [
+                {
+                    id: 'al1',
+                    title: 'বার্ষিক ফুটবল টুর্নামেন্ট ২০২৫ ফাইনাল',
+                    category: 'ফুটবল টুর্নামেন্ট',
+                    date: '2025-12-20',
+                    sizeMB: 4.8,
+                    url: 'https://placehold.co/800x600/065f46/ffffff?text=Football+Tournament+Final+2025'
+                },
+                {
+                    id: 'al2',
+                    title: 'ক্লাবের বার্ষিক আনন্দ ভ্রমণ ও পিকনিক',
+                    category: 'পিকনিক',
+                    date: '2026-01-15',
+                    sizeMB: 6.2,
+                    url: 'https://placehold.co/800x600/0f172a/ffffff?text=Annual+Club+Picnic+2026'
+                },
+                {
+                    id: 'al3',
+                    title: 'বিজয় দিবস পুরস্কার বিতরণী অনুষ্ঠান',
+                    category: 'পুরস্কার বিতরণী',
+                    date: '2025-12-16',
+                    sizeMB: 3.5,
+                    url: 'https://placehold.co/800x600/047857/ffffff?text=Victory+Day+Prize+Giving'
+                },
+                {
+                    id: 'al4',
+                    title: 'নবীন বরণ ও বার্ষিক সাধারণ সভা',
+                    category: 'বার্ষিক অনুষ্ঠান',
+                    date: '2026-02-10',
+                    sizeMB: 5.1,
+                    url: 'https://placehold.co/800x600/1e293b/ffffff?text=Annual+General+Meeting'
+                },
+                {
+                    id: 'al5',
+                    title: 'পুরনো মাঠের স্মৃতিময় এক বিকেল',
+                    category: 'পুরনো স্মৃতি',
+                    date: '2024-08-05',
+                    sizeMB: 2.9,
+                    url: 'https://placehold.co/800x600/b45309/ffffff?text=Old+Ground+Memories'
+                },
+                {
+                    id: 'al6',
+                    title: 'ক্লাবের স্বেচ্ছাসেবী রক্তদান কর্মসূচি',
+                    category: 'বার্ষিক অনুষ্ঠান',
+                    date: '2026-03-26',
+                    sizeMB: 4.1,
+                    url: 'https://placehold.co/800x600/991b1b/ffffff?text=Blood+Donation+Camp'
+                }
+            ],
+            slides: [
+                {
+                    id: 's1',
+                    title: 'বার্ষিক ফুটবল টুর্নামেন্ট ২০২৬',
+                    subtitle: 'উত্তর বাখরিয়া স্পোর্টিং ক্লাবের আয়োজনে জমজমাট খেলাধুলা',
+                    image: 'https://placehold.co/1200x450/065f46/ffffff?text=Annual+Football+Tournament+2026'
+                },
+                {
+                    id: 's2',
+                    title: 'যুব সমাজের ঐক্য ও ক্রীড়া চর্চা',
+                    subtitle: 'সুস্থ দেহ ও সুন্দর মন গড়তে খেলাধুলার বিকল্প নেই',
+                    image: 'https://placehold.co/1200x450/0f172a/ffffff?text=Uttar+Bakharia+Sporting+Club'
+                }
+            ],
+            news: [
+                { id: 'n1', text: 'আগামী শুক্রবার বিকেল ৩টায় ক্লাব প্রাঙ্গণে মাসিক সাধারণ সভা অনুষ্ঠিত হবে। সকল সদস্যের উপস্থিতি একান্তভাবে কাম্য।' },
+                { id: 'n2', text: 'নতুন সদস্যদের অনলাইন রেজিস্ট্রেশন চলছে! এডমিনের অনুমোদনের পর স্বয়ংক্রিয় সদস্য নম্বর প্রদান করা হবে।' }
+            ],
+            notices: [
+                { id: 'nt1', title: 'বিজয় দিবস ব্যাডমিন্টন টুর্নামেন্ট', date: '২০২৬-১২-২৬', description: 'আগামী ২৬ ডিসেম্বর থেকে রাত ৮টায় ক্লাব মাঠে ব্যাডমিন্টন টুর্নামেন্ট শুরু হবে। এন্ট্রি ফি ৫০০ টাকা।' },
+                { id: 'nt2', title: 'মাসিক চাঁদা পরিশোধের বিজ্ঞপ্তি', date: '২০২৬-১২-৩০', description: 'সকল সম্মানিত সদস্যকে প্রতি মাসের ১০ তারিখের মধ্যে মাসিক চাঁদা পরিশোধ করার জন্য অনুরোধ করা হচ্ছে।' }
+            ],
+            committee: [
+                { id: 'c1', name: 'মোঃ সাইফুল ইসলাম', designation: 'সভাপতি', mobile: '01711-000001', photo: 'https://placehold.co/300x300/065f46/ffffff?text=President' },
+                { id: 'c2', name: 'মোঃ কামরুল হাসান', designation: 'সাধারণ সম্পাদক', mobile: '01811-000002', photo: 'https://placehold.co/300x300/0f172a/ffffff?text=Secretary' },
+                { id: 'c3', name: 'মোঃ নুরুল আলম', designation: 'কোষাধ্যক্ষ', mobile: '01911-000003', photo: 'https://placehold.co/300x300/047857/ffffff?text=Treasurer' }
+            ],
+            members: [
+                {
+                    id: 'm1', memberId: 'NBSC-1001', name: 'মোঃ রাকিব হোসেন', fatherName: 'মোঃ জসিম উদ্দিন', motherName: 'মিসেস আমেনা বেগম',
+                    houseName: 'হাজী বাড়ি', village: 'উত্তর বাখরিয়া', post: 'চরচান্দিয়া', thana: 'সোনাগাজী', district: 'ফেনী',
+                    bloodGroup: 'A+', mobile: '01712345678', password: '123', status: 'approved',
+                    photo: 'https://placehold.co/200x200/059669/ffffff?text=NBSC-1001'
+                },
+                {
+                    id: 'm2', memberId: 'NBSC-1002', name: 'মোঃ তানভীর আহমেদ', fatherName: 'মোঃ আবুল কালাম', motherName: 'মিসেস রহিমা খাতুন',
+                    houseName: 'মোল্লা বাড়ি', village: 'উত্তর বাখরিয়া', post: 'চরচান্দিয়া', thana: 'সোনাগাজী', district: 'ফেনী',
+                    bloodGroup: 'O+', mobile: '01812345678', password: '123', status: 'approved',
+                    photo: 'https://placehold.co/200x200/1e293b/ffffff?text=NBSC-1002'
+                },
+                {
+                    id: 'm3', memberId: 'NBSC-1003', name: 'মোঃ ফারুক হোসেন', fatherName: 'মোঃ দেলোয়ার হোসেন', motherName: 'মিসেস ফাতেমা বেগম',
+                    houseName: 'চৌধুরী বাড়ি', village: 'উত্তর বাখরিয়া', post: 'চরচান্দিয়া', thana: 'সোনাগাজী', district: 'ফেনী',
+                    bloodGroup: 'B+', mobile: '01912345678', password: '123', status: 'pending',
+                    photo: 'https://placehold.co/200x200/d97706/ffffff?text=Pending'
+                }
+            ],
+            transactions: [
+                { id: 't1', type: 'income', category: 'মাসিক চাঁদা', description: 'রাকিব হোসেন (ডিসেম্বর চাঁদা)', memberId: 'NBSC-1001', amount: 500, date: '2026-12-05', month: '2026-12', year: '2026' },
+                { id: 't2', type: 'income', category: 'মাসিক চাঁদা', description: 'তানভীর আহমেদ (ডিসেম্বর চাঁদা)', memberId: 'NBSC-1002', amount: 500, date: '2026-12-08', month: '2026-12', year: '2026' },
+                { id: 't3', type: 'income', category: 'অনুদান', description: 'টুর্নামেন্টের জন্য স্থানীয় অনুদান', memberId: '', amount: 15000, date: '2026-12-10', month: '2026-12', year: '2026' },
+                { id: 't4', type: 'expense', category: 'ক্রীড়া সামগ্রী', description: 'নতুন ফুটবল ও জার্সি ক্রয়', memberId: '', amount: 6500, date: '2026-12-12', month: '2026-12', year: '2026' },
+                { id: 't5', type: 'expense', category: 'মাঠ সংস্কার', description: 'খেলার মাঠ পরিষ্কার ও লাইটিং', memberId: '', amount: 2500, date: '2026-12-15', month: '2026-12', year: '2026' }
+            ],
+            admins: [
+                { id: 'a1', name: 'প্রধান এডমিন', username: 'admin', password: '123456' }
+            ]
+        };
+
+        class ClubApp {
+            constructor() {
+                this.data = this.loadLocalData();
+                this.currentUser = this.loadSession();
+                this.currentView = 'home';
+                this.currentSlide = 0;
+                this.slideTimer = null;
+                this.financeTab = 'monthly';
+                this.adminTab = 'overview';
+                this.searchQuery = '';
+                this.bloodFilter = '';
+                this.albumFilter = '';
+                this.chandaSearch = '';
+                this.chandaYearFilter = '2026';
+                this.chandaMonthFilter = '';
+                this.chandaStatusFilter = '';
+                this.lightboxIndex = 0;
+                this.ALBUM_QUOTA_MB = 5120;
+                this.db = null;
+                this.user = null;
+                this.docRef = null;
+
+                document.getElementById('footer-year').textContent = new Date().getFullYear();
+                this.bindGlobalEvents();
+                this.initFirebaseAndLoad();
+            }
+
+            loadLocalData() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.members && parsed.admins) {
+                            if (!parsed.chanda) parsed.chanda = DEFAULT_DATA.chanda;
+                            if (!parsed.album) parsed.album = DEFAULT_DATA.album;
+                            if (!parsed.menus) parsed.menus = DEFAULT_DATA.menus;
+                            if (!parsed.menus.some(m => m.view === 'chanda')) {
+                                parsed.menus.splice(3, 0, { id: 'chanda', label: 'মাসিক চাঁদা', view: 'chanda', isCore: true });
+                            }
+                            return parsed;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('LocalStorage read error:', e);
+                }
+                return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+
+            saveLocalData() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+                } catch (e) {
+                    console.warn('LocalStorage write error:', e);
+                    this.toast('ব্রাউজার স্টোরেজ পূর্ণ! বড় ছবির বদলে ছবির লিংক ব্যবহার করুন।', 'error');
+                }
+            }
+
+            loadSession() {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch {
+                    return null;
+                }
+            }
+
+            saveSession(session) {
+                try {
+                    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+                    else localStorage.removeItem(SESSION_KEY);
+                } catch {}
+            }
+
+            exportBackup() {
+                if (!this.requireAdmin()) return;
+                const blob = new Blob([JSON.stringify(this.data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `nbsc-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                this.toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে!');
+            }
+
+            importBackup(e) {
+                if (!this.requireAdmin()) return;
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!parsed || !parsed.members || !parsed.admins) {
+                            this.toast('সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন!', 'error');
+                            return;
+                        }
+                        this.data = parsed;
+                        this.saveData();
+                        this.renderLogos();
+                        this.renderNav();
+                        this.renderTicker();
+                        this.renderCurrentView();
+                        this.toast('সকল ডাটা সফলভাবে রিস্টোর হয়েছে!');
+                    } catch {
+                        this.toast('ব্যাকআপ ফাইলটি পড়া যায়নি!', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            async initFirebaseAndLoad() {
+                try {
+                    if (typeof __firebase_config !== 'undefined') {
+                        const firebaseConfig = JSON.parse(__firebase_config);
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'nbsc-club-app';
+                        const fbApp = initializeApp(firebaseConfig);
+                        const auth = getAuth(fbApp);
+                        this.db = getFirestore(fbApp);
+
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                        this.user = auth.currentUser;
+                        if (this.user) {
+                            this.docRef = doc(this.db, 'artifacts', appId, 'public', 'data', 'club_state', 'main');
+                            const snap = await getDoc(this.docRef);
+                            if (snap.exists() && snap.data().payload) {
+                                this.data = JSON.parse(snap.data().payload);
+                                this.saveLocalData();
+                            } else {
+                                await this.saveData();
+                            }
+                            onSnapshot(this.docRef, (docSnap) => {
+                                if (docSnap.exists() && docSnap.data().payload) {
+                                    this.data = JSON.parse(docSnap.data().payload);
+                                    this.saveLocalData();
+                                    this.renderLogos();
+                                    this.renderNav();
+                                    this.renderTicker();
+                                    if (this.currentView !== 'register' && this.currentView !== 'admin') {
+                                        this.renderCurrentView();
+                                    }
+                                }
+                            }, (err) => console.warn('Snapshot error:', err));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Running with persistent localStorage:', e);
+                }
+                this.renderLogos();
+                this.renderNav();
+                this.renderHeaderAuth();
+                this.renderTicker();
+                this.renderCurrentView();
+                this.startSlider();
+            }
+
+            requireAdmin() {
+                if (this.currentUser?.role !== 'admin') {
+                    this.toast('এই কাজটি শুধুমাত্র এডমিন করতে পারবেন!', 'error');
+                    return false;
+                }
+                return true;
+            }
+
+            getLogoMarkup() {
+                if (this.data.logoUrl) {
+                    return `<img src="${this.data.logoUrl}" class="w-full h-full object-contain rounded-full" alt="NBSC Logo" onerror="this.outerHTML=\`${DEFAULT_LOGO_SVG.replace(/"/g, '&quot;')}\`">`;
+                }
+                return DEFAULT_LOGO_SVG;
+            }
+
+            renderLogos() {
+                const markup = this.getLogoMarkup();
+                const headerLogo = document.getElementById('header-logo-container');
+                const footerLogo = document.getElementById('footer-logo-container');
+                if (headerLogo) headerLogo.innerHTML = markup;
+                if (footerLogo) footerLogo.innerHTML = markup;
+            }
+
+            handleLogoUpload(e) {
+                if (!this.requireAdmin()) return;
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 2 * 1024 * 1024) {
+                    this.toast('লোগো ফাইলের আকার ২ এমবি এর কম হতে হবে!', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    this.data.logoUrl = ev.target.result;
+                    this.saveData();
+                    this.renderLogos();
+                    this.toast('ক্লাবের লোগো সফলভাবে পরিবর্তন হয়েছে!');
+                    this.renderCurrentView();
+                };
+                reader.readAsDataURL(file);
+            }
+
+            resetLogo() {
+                if (!this.requireAdmin()) return;
+                this.confirmAction('লোগো রিসেট করুন', 'আপনি কি ডিফল্ট SVG লোগোতে ফিরে যেতে চান?', () => {
+                    this.data.logoUrl = '';
+                    this.saveData();
+                    this.renderLogos();
+                    this.toast('ডিফল্ট লোগো পুনর্বহাল করা হয়েছে।');
+                    this.renderCurrentView();
+                });
+            }
+
+            getMonthName(num) {
+                return BENGALI_MONTHS.find(m => m.num === num)?.name || num;
+            }
+
+            async saveData() {
+                this.saveLocalData();
+                if (this.docRef && this.user) {
+                    try {
+                        await setDoc(this.docRef, { payload: JSON.stringify(this.data), updatedAt: Date.now() });
+                    } catch (e) {
+                        console.warn('Cloud save failed:', e);
+                    }
+                }
+            }
+
+            bindGlobalEvents() {
+                document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                    document.getElementById('mobile-nav-list').classList.toggle('hidden');
+                    document.getElementById('mobile-nav-list').classList.toggle('flex');
+                });
+            }
+
+            toast(msg, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                const colors = type === 'success' ? 'bg-emerald-700 text-white' : (type === 'error' ? 'bg-red-600 text-white' : 'bg-navy-900 text-white');
+                el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto flex items-center gap-2 transition transform duration-300`;
+                el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-4 h-4 flex-shrink-0"></i><span>${msg}</span>`;
+                container.appendChild(el);
+                lucide.createIcons();
+                setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+            }
+
+            confirmAction(title, message, onOk) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+                document.getElementById('confirm-cancel').onclick = cleanup;
+                document.getElementById('confirm-ok').onclick = () => { cleanup(); onOk(); };
+            }
+
+            navigate(view) {
+                this.currentView = view;
+                document.getElementById('mobile-nav-list').classList.add('hidden');
+                document.getElementById('mobile-nav-list').classList.remove('flex');
+                this.renderNav();
+                this.renderCurrentView();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            renderHeaderAuth() {
+                const el = document.getElementById('header-auth-area');
+                if (this.currentUser) {
+                    const isAdmin = this.currentUser.role === 'admin';
+                    el.innerHTML = `
+                        <button onclick="app.navigate('${isAdmin ? 'admin' : 'profile'}')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-navy-900 font-bold text-xs sm:text-sm hover:bg-amber-300 transition flex items-center gap-1.5">
+                            <i data-lucide="${isAdmin ? 'shield' : 'user'}" class="w-4 h-4"></i>
+                            ${isAdmin ? 'এডমিন প্যানেল' : this.currentUser.user.name.split(' ')[0]}
+                        </button>
+                        <button onclick="app.logout()" class="px-2.5 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-xs sm:text-sm transition" title="লগআউট">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                        </button>
+                    `;
+                } else {
+                    el.innerHTML = `
+                        <button onclick="app.navigate('login')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                            <i data-lucide="log-in" class="w-4 h-4"></i> লগইন
+                        </button>
+                    `;
+                }
+                lucide.createIcons();
+            }
+
+            renderNav() {
+                const renderList = (ulId, isMobile) => {
+                    const ul = document.getElementById(ulId);
+                    let items = [...this.data.menus];
+                    if (this.currentUser?.role === 'admin') {
+                        items.push({ id: 'admin-link', label: 'এডমিন প্যানেল', view: 'admin' });
+                    }
+                    ul.innerHTML = items.map(m => {
+                        const active = this.currentView === m.view;
+                        const base = isMobile ? `w-full text-left px-3 py-2 rounded-lg transition` : `px-3 py-1.5 rounded-lg transition`;
+                        const cls = active ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'text-slate-200 hover:bg-white/10 hover:text-white';
+                        return `<li><button onclick="app.navigate('${m.view}')" class="${base} ${cls}">${m.label}</button></li>`;
+                    }).join('');
+                };
+                renderList('main-nav-list', false);
+                renderList('mobile-nav-list', true);
+            }
+
+            renderTicker() {
+                const el = document.getElementById('news-ticker-content');
+                const texts = this.data.news.map(n => `• ${n.text}`).join('   |   ');
+                el.textContent = texts || 'কোনো নতুন নিউজ নেই।';
+            }
+
+            startSlider() {
+                if (this.slideTimer) clearInterval(this.slideTimer);
+                this.slideTimer = setInterval(() => {
+                    if (this.currentView === 'home' && this.data.slides.length > 1) {
+                        this.currentSlide = (this.currentSlide + 1) % this.data.slides.length;
+                        this.updateSlideDOM();
+                    }
+                }, 4500);
+            }
+
+            updateSlideDOM() {
+                const img = document.getElementById('hero-slide-img');
+                const title = document.getElementById('hero-slide-title');
+                const sub = document.getElementById('hero-slide-sub');
+                const s = this.data.slides[this.currentSlide];
+                if (img && s) {
+                    img.src = s.image;
+                    title.textContent = s.title;
+                    sub.textContent = s.subtitle;
+                }
+            }
+
+            changeSlide(dir) {
+                if (!this.data.slides.length) return;
+                this.currentSlide = (this.currentSlide + dir + this.data.slides.length) % this.data.slides.length;
+                this.updateSlideDOM();
+            }
+
+            getFinanceTotals() {
+                const nowMonth = new Date().toISOString().slice(0, 7);
+                let totalIncome = 0, totalExpense = 0, monthIncome = 0, monthExpense = 0;
+                this.data.transactions.forEach(t => {
+                    const amt = Number(t.amount) || 0;
+                    if (t.type === 'income') {
+                        totalIncome += amt;
+                        if (t.month === nowMonth) monthIncome += amt;
+                    } else {
+                        totalExpense += amt;
+                        if (t.month === nowMonth) monthExpense += amt;
+                    }
+                });
+                return { totalIncome, totalExpense, balance: totalIncome - totalExpense, monthIncome, monthExpense };
+            }
+
+            renderCurrentView() {
+                const container = document.getElementById('app-content');
+                switch (this.currentView) {
+                    case 'home': container.innerHTML = this.viewHome(); break;
+                    case 'committee': container.innerHTML = this.viewCommittee(); break;
+                    case 'members': container.innerHTML = this.viewMembers(); break;
+                    case 'chanda': container.innerHTML = this.viewChanda(); break;
+                    case 'album': container.innerHTML = this.viewAlbum(); break;
+                    case 'finance': container.innerHTML = this.viewFinance(); break;
+                    case 'register': container.innerHTML = this.viewRegister(); break;
+                    case 'login': container.innerHTML = this.viewLogin(); break;
+                    case 'profile': container.innerHTML = this.viewProfile(); break;
+                    case 'admin':
+                        if (this.currentUser?.role !== 'admin') {
+                            this.navigate('login');
+                            return;
+                        }
+                        container.innerHTML = this.viewAdmin();
+                        break;
+                    default: container.innerHTML = this.viewHome();
+                }
+                lucide.createIcons();
+            }
+
+            viewChanda() {
+                const isAdmin = this.currentUser?.role === 'admin';
+                const list = this.data.chanda || [];
+                const years = Array.from(new Set(['2024', '2025', '2026', ...list.map(c => String(c.year))])).sort().reverse();
+                const filtered = list.filter(c => {
+                    const q = this.chandaSearch.trim().toLowerCase();
+                    const matchQ = !q || (c.memberName || '').toLowerCase().includes(q) || (c.memberId || '').toLowerCase().includes(q);
+                    const matchY = !this.chandaYearFilter || String(c.year) === String(this.chandaYearFilter);
+                    const matchM = !this.chandaMonthFilter || String(c.month) === String(this.chandaMonthFilter);
+                    const matchS = !this.chandaStatusFilter || c.status === this.chandaStatusFilter;
+                    return matchQ && matchY && matchM && matchS;
+                });
+
+                let totalPaid = 0, totalDue = 0, paidCount = 0;
+                filtered.forEach(c => {
+                    if (c.status === 'paid') { totalPaid += Number(c.amount) || 0; paidCount++; }
+                    else { totalDue += Number(c.amount) || 0; }
+                });
+
+                return `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-navy-900 flex items-center gap-2"><i data-lucide="calendar-check-2" class="w-6 h-6 text-emerald-600"></i> সদস্যদের মাসিক চাঁদা হিসাব</h2>
+                            <p class="text-sm text-slate-500">নাম, মাস ও বছর অনুযায়ী মাসিক চাঁদার স্বচ্ছ তালিকা (শুধুমাত্র এডমিন পরিবর্তন করতে পারবেন)</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${isAdmin ? `<button onclick="app.adminTab='chanda'; app.navigate('admin')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold flex items-center gap-1.5 shadow"><i data-lucide="plus-circle" class="w-4 h-4"></i> চাঁদা এন্ট্রি করুন</button>` : ''}
+                            <button onclick="app.navigate('finance')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold flex items-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> আয়-ব্যয় হিসাব</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm"><p class="text-xs text-slate-500">মোট আদায় (পরিশোধিত)</p><p class="text-2xl font-bold text-emerald-700">৳ ${totalPaid.toLocaleString()}</p></div>
+                        <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm"><p class="text-xs text-slate-500">মোট বকেয়া</p><p class="text-2xl font-bold text-amber-600">৳ ${totalDue.toLocaleString()}</p></div>
+                        <div class="bg-navy-900 text-white p-5 rounded-2xl shadow-sm"><p class="text-xs text-slate-300">পরিশোধিত এন্ট্রি সংখ্যা</p><p class="text-2xl font-bold text-amber-400">${paidCount} / ${filtered.length} টি</p></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6 grid grid-
